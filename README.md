@@ -58,7 +58,8 @@ The **directory mode** is the recommended starting point. It matches how most en
 │   ├── session-context-inject.py # UserPromptSubmit — relevance retrieval + reinject
 │   ├── session-precompact.py    # PreCompact — capture context before it's shed
 │   ├── session-checkpoint.py    # Stop — focus-drift detection
-│   ├── session-fallback.py      # SessionEnd — fallback stub + cleanup
+│   ├── session-fallback.py      # SessionEnd — headless capture + fallback stub + cleanup
+│   ├── backfill-sessions.py     # One-off: backfill sessions.json from historical transcripts
 │   ├── rank_sessions.py         # TF-IDF relevance engine (shared tokenizer)
 │   ├── eval_ranking.py          # Dev-only: precision harness + threshold sweep
 │   ├── transcript_utils.py      # Shared JSONL transcript schema reader
@@ -123,6 +124,29 @@ python3 .claude/scripts/eval_ranking.py
 ## Feedback Learning
 
 When Claude misunderstands something and you correct it, invoke the `feedback-learning` agent. It logs the miscommunication, detects recurring patterns, and builds a communication profile that gets injected into future sessions. After three occurrences of the same pattern type, a corrective instruction is added to your profile and surfaced at the start of every session.
+
+---
+
+## Backfilling Historical Sessions
+
+If `sessions.json` is missing entries from before this system was fully wired up (or from a period when the capture pipeline had a bug), `backfill-sessions.py` recovers them from your own Claude Code transcripts — those already exist on disk regardless of whether session-manager captured them at the time.
+
+```bash
+# See what's out there first — this makes zero API calls and writes nothing
+python3 .claude/scripts/backfill-sessions.py --dry-run
+
+# Then run for real, in batches
+python3 .claude/scripts/backfill-sessions.py --since 2026-06-02 --limit 50
+```
+
+How it works:
+- Scans every `*.jsonl` transcript under `~/.claude/projects/*/`
+- Skips anything already represented in `sessions.json` (dedup by end-timestamp proximity) and anything below the same turn threshold `session-fallback.py` uses for live capture
+- Runs the identical headless `claude -p` summarization logic a live `SessionEnd` uses — same schema, same quality
+- Repo is resolved from each transcript's own recorded working directory (`git -C <cwd>`), not your current one, since a backlog spans many different repos
+- Safe to re-run: already-captured entries are always skipped
+
+**Cost note:** each candidate makes one real `claude -p` call — a few seconds and a few cents apiece. For a large backlog, always `--dry-run` first to see the scope, then work through it in `--limit`-bounded batches rather than one long run.
 
 ---
 
