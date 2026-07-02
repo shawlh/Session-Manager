@@ -65,7 +65,8 @@ def validate(entry: dict) -> tuple[bool, list[str], list[str]]:
     # Warn on unknown top-level keys
     known_keys = {"timestamp", "initiative", "repo", "jira_tickets", "themes",
                   "key_subjects", "tags", "summary", "action_items", "mcp_unresolved",
-                  "decisions", "files_touched", "_tokens", "stub"}
+                  "decisions", "files_touched", "_tokens", "stub",
+                  "auto_captured", "backfilled"}
     for key in entry:
         if key not in known_keys:
             warnings.append(f"unknown field: {key!r}")
