@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent.parent / "data"
+DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
 SESSIONS_FILE = DATA_DIR / "sessions.json"
 PROFILE_FILE = DATA_DIR / "communication-profile.json"
 
@@ -42,19 +42,32 @@ def detect_repo() -> str:
 
 
 def main():
+    raw = sys.stdin.read()
+    try:
+        hook_input = json.loads(raw)
+    except json.JSONDecodeError:
+        hook_input = {}
+    session_id = hook_input.get("session_id", "unknown") if isinstance(hook_input, dict) else "unknown"
+
     repo = detect_repo()
 
     sessions = []
     if SESSIONS_FILE.exists():
         try:
-            sessions = json.loads(SESSIONS_FILE.read_text())
+            sessions = json.loads(SESSIONS_FILE.read_text(encoding="utf-8"))
         except Exception:
             pass
 
     count = len(sessions)
+    # session_id is surfaced here (not hidden) because it's load-bearing: the
+    # global CLAUDE.md instructs passing it as SESSION_ID on every
+    # sessions-manager invocation, so per-session state files (current
+    # initiative, stored marker) stay scoped to THIS session and don't
+    # collide with other concurrently running sessions.
     if count == 0:
         msg = ("Sessions manager active. No prior sessions on record yet — "
-               f"this is the first tracked session (repo: {repo}).")
+               f"this is the first tracked session (repo: {repo}).\n"
+               f"[session_id: {session_id}]")
         print(json.dumps({"systemMessage": msg}))
         return
 
@@ -62,13 +75,14 @@ def main():
         f"Sessions manager active — {count} prior session(s) on record (repo: {repo}).",
         "Relevant past context will surface automatically as topics come up.",
         "Use /recall <topic> to search session history on demand.",
+        f"[session_id: {session_id}]",
     ]
 
     # Active communication guidance is cross-cutting (not query-dependent),
     # so it's the one thing worth surfacing eagerly at startup.
     if PROFILE_FILE.exists():
         try:
-            profile = json.loads(PROFILE_FILE.read_text())
+            profile = json.loads(PROFILE_FILE.read_text(encoding="utf-8"))
             profile_patterns = [
                 p["reinforcement_instruction"]
                 for p in profile.get("patterns", [])

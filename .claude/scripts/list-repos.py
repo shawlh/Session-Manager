@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent.parent / "data"
+DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
 SESSIONS_FILE = DATA_DIR / "sessions.json"
 
 
@@ -19,7 +19,7 @@ def main():
         print(json.dumps({"initiative_id": args.initiative_id, "repos": []}))
         return
 
-    sessions = json.loads(SESSIONS_FILE.read_text())
+    sessions = json.loads(SESSIONS_FILE.read_text(encoding="utf-8"))
     repos = sorted({
         entry.get("repo", "")
         for entry in sessions

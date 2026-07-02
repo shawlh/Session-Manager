@@ -25,13 +25,27 @@ import subprocess
 import sys
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent.parent / "data"
+DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
 SCRIPTS_DIR = Path(__file__).parent
-ROLLING_SUMMARY = DATA_DIR / "rolling-summary.json"
-REINJECT_FLAG = DATA_DIR / "pending-reinject.flag"
-FOCUS_SUGGESTION = DATA_DIR / "focus-suggestion.json"
-INJECTED_SESSIONS = DATA_DIR / "injected-sessions.json"
 RANK_SCRIPT = SCRIPTS_DIR / "rank_sessions.py"
+
+
+def current_initiative_id(path: Path) -> str:
+    """
+    Read the initiative resolved by the sessions-manager agent's most recent
+    retrieve action this session (written to a session-scoped
+    current-initiative-<session_id>.json). Without this the ranker's
+    initiative-match boost never fires, since the hook has no MCP access to
+    resolve Jira tickets itself.
+    """
+    if not path.exists():
+        return ""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        init_id = data.get("id", "")
+        return init_id if init_id and init_id != "unknown" else ""
+    except Exception:
+        return ""
 
 
 def format_rolling_summary(summary: dict) -> str:
@@ -120,23 +134,23 @@ def detect_repo() -> str:
     return ""
 
 
-def load_injected() -> set:
-    if INJECTED_SESSIONS.exists():
+def load_injected(path: Path) -> set:
+    if path.exists():
         try:
-            return set(json.loads(INJECTED_SESSIONS.read_text()))
+            return set(json.loads(path.read_text(encoding="utf-8")))
         except Exception:
             pass
     return set()
 
 
-def save_injected(injected: set) -> None:
+def save_injected(path: Path, injected: set) -> None:
     try:
-        INJECTED_SESSIONS.write_text(json.dumps(sorted(injected)))
+        path.write_text(json.dumps(sorted(injected)), encoding="utf-8")
     except Exception:
         pass
 
 
-def retrieve_relevant(prompt: str) -> str:
+def retrieve_relevant(prompt: str, initiative_path: Path, injected_path: Path) -> str:
     """
     Rank past sessions against the prompt via rank_sessions.py, drop any
     already injected this session, and format the survivors as a compact
@@ -146,11 +160,13 @@ def retrieve_relevant(prompt: str) -> str:
         return ""
 
     repo = detect_repo()
+    initiative_id = current_initiative_id(initiative_path)
     try:
         result = subprocess.run(
             ["python3", str(RANK_SCRIPT),
              "--query", prompt,
              "--current-repo", repo,
+             "--initiative-id", initiative_id,
              "--top-k", "2"],
             capture_output=True, text=True, timeout=8,
         )
@@ -164,7 +180,7 @@ def retrieve_relevant(prompt: str) -> str:
     if not matches:
         return ""
 
-    already = load_injected()
+    already = load_injected(injected_path)
     fresh = [m for m in matches if m.get("timestamp") not in already]
     if not fresh:
         return ""
@@ -181,7 +197,7 @@ def retrieve_relevant(prompt: str) -> str:
     lines.append("Use /recall <topic> for full details including decisions.")
     lines.append("--- END RELEVANT SESSIONS ---")
 
-    save_injected(already)
+    save_injected(injected_path, already)
     return "\n".join(lines)
 
 
@@ -194,34 +210,44 @@ def main():
 
     prompt = hook_input.get("prompt", "") if isinstance(hook_input, dict) else ""
 
+    # Keyed by session_id — without this, concurrent sessions share (and
+    # corrupt) each other's rolling summary, focus suggestion, dedup set,
+    # and cached initiative.
+    session_id = hook_input.get("session_id", "unknown") if isinstance(hook_input, dict) else "unknown"
+    rolling_summary_path = DATA_DIR / f"rolling-summary-{session_id}.json"
+    reinject_flag_path = DATA_DIR / f"pending-reinject-{session_id}.flag"
+    focus_suggestion_path = DATA_DIR / f"focus-suggestion-{session_id}.json"
+    injected_sessions_path = DATA_DIR / f"injected-sessions-{session_id}.json"
+    current_initiative_path = DATA_DIR / f"current-initiative-{session_id}.json"
+
     additional_context_parts = []
 
     # Check for post-compaction reinject
-    if REINJECT_FLAG.exists():
+    if reinject_flag_path.exists():
         try:
-            summary = json.loads(ROLLING_SUMMARY.read_text())
+            summary = json.loads(rolling_summary_path.read_text(encoding="utf-8"))
             context = format_rolling_summary(summary)
             if context:
                 additional_context_parts.append(context)
         except Exception:
             pass
         finally:
-            REINJECT_FLAG.unlink(missing_ok=True)
+            reinject_flag_path.unlink(missing_ok=True)
 
     # Check for focus narrowing suggestion
-    if FOCUS_SUGGESTION.exists():
+    if focus_suggestion_path.exists():
         try:
-            suggestion = json.loads(FOCUS_SUGGESTION.read_text())
+            suggestion = json.loads(focus_suggestion_path.read_text(encoding="utf-8"))
             context = format_focus_suggestion(suggestion)
             if context:
                 additional_context_parts.append(context)
         except Exception:
             pass
         finally:
-            FOCUS_SUGGESTION.unlink(missing_ok=True)
+            focus_suggestion_path.unlink(missing_ok=True)
 
     # Just-in-time relevance retrieval against the user's prompt
-    relevant = retrieve_relevant(prompt)
+    relevant = retrieve_relevant(prompt, current_initiative_path, injected_sessions_path)
     if relevant:
         additional_context_parts.append(relevant)
 

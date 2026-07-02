@@ -31,7 +31,7 @@ def script_path() -> str:
 def load(path: Path) -> dict:
     if path.exists():
         try:
-            return json.loads(path.read_text())
+            return json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
             print(f"Error: could not parse {path}: {e}")
             sys.exit(1)
@@ -40,7 +40,7 @@ def load(path: Path) -> dict:
 
 def save(path: Path, settings: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(settings, indent=2) + "\n")
+    path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
 
 
 def already_installed(settings: dict) -> bool:

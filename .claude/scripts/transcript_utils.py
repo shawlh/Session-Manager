@@ -31,9 +31,19 @@ EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 
 
 def iter_entries(transcript_path: str):
-    """Yield each parsed JSONL line as a dict. Tolerant of bad lines."""
+    """Yield each parsed JSONL line as a dict. Tolerant of bad lines.
+
+    Transcripts are always UTF-8 regardless of platform, but Windows'
+    default open() encoding is the system locale (cp1252 for this user) —
+    any em-dash or smart quote in the transcript then raises
+    UnicodeDecodeError on the very first line, which the bare except below
+    swallows. The whole generator silently yields nothing: every caller
+    (edited_file_paths, iter_role_text, iter_tool_uses) goes quietly inert
+    on real transcripts, exactly the failure mode this module's docstring
+    warns about. Must open with an explicit encoding.
+    """
     try:
-        with open(transcript_path) as f:
+        with open(transcript_path, encoding="utf-8", errors="replace") as f:
             for line in f:
                 line = line.strip()
                 if not line:

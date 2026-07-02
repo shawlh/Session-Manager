@@ -38,7 +38,7 @@ SWEEP = [0.08, 0.10, 0.12, 0.15, 0.20]
 def load_sessions() -> list[dict]:
     if rs.SESSIONS_FILE.exists():
         try:
-            return json.loads(rs.SESSIONS_FILE.read_text())
+            return json.loads(rs.SESSIONS_FILE.read_text(encoding="utf-8"))
         except Exception:
             return []
     return []

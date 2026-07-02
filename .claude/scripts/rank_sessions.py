@@ -34,7 +34,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent.parent / "data"
+DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
 SESSIONS_FILE = DATA_DIR / "sessions.json"
 TAXONOMY_FILE = DATA_DIR / "keywords-taxonomy.json"
 
@@ -68,7 +68,7 @@ STOPWORDS = {
 def load_taxonomy() -> dict:
     if TAXONOMY_FILE.exists():
         try:
-            return json.loads(TAXONOMY_FILE.read_text())
+            return json.loads(TAXONOMY_FILE.read_text(encoding="utf-8"))
         except Exception:
             pass
     return {}
@@ -213,7 +213,7 @@ def rank(query: str, current_repo: str, initiative_id: str,
     sessions = []
     if SESSIONS_FILE.exists():
         try:
-            sessions = json.loads(SESSIONS_FILE.read_text())
+            sessions = json.loads(SESSIONS_FILE.read_text(encoding="utf-8"))
         except Exception:
             sessions = []
 

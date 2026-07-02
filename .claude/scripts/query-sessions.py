@@ -7,7 +7,7 @@ import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent.parent / "data"
+DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
 SESSIONS_FILE = DATA_DIR / "sessions.json"
 
 
@@ -39,7 +39,7 @@ def main():
         print(json.dumps({"primary": [], "cross_repo": [], "total_searched": 0}))
         return
 
-    sessions = json.loads(SESSIONS_FILE.read_text())
+    sessions = json.loads(SESSIONS_FILE.read_text(encoding="utf-8"))
     total = len(sessions)
     cutoff = datetime.now(timezone.utc) - timedelta(days=args.cross_repo_days)
 

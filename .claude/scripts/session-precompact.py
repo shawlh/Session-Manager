@@ -19,9 +19,7 @@ from pathlib import Path
 
 import transcript_utils as tx
 
-DATA_DIR = Path(__file__).parent.parent / "data"
-ROLLING_SUMMARY = DATA_DIR / "rolling-summary.json"
-REINJECT_FLAG = DATA_DIR / "pending-reinject.flag"
+DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
 
 
 def extract_epoch(transcript_path: str) -> dict:
@@ -88,6 +86,11 @@ def main():
     session_id = hook_input.get("session_id", "unknown")
     compaction_type = hook_input.get("compaction_type", "auto")
 
+    # Keyed by session_id so concurrent sessions don't share (and corrupt)
+    # each other's rolling summary or reinject flag.
+    rolling_summary_path = DATA_DIR / f"rolling-summary-{session_id}.json"
+    reinject_flag_path = DATA_DIR / f"pending-reinject-{session_id}.flag"
+
     if not transcript_path:
         sys.exit(0)
 
@@ -101,18 +104,21 @@ def main():
     # Load or initialize rolling summary
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     summary = {"session_id": session_id, "epochs": []}
-    if ROLLING_SUMMARY.exists():
-        try:
-            summary = json.loads(ROLLING_SUMMARY.read_text())
-        except Exception:
-            pass
+    if rolling_summary_path.exists():
+        # Not caught here: a parse failure on an existing, non-empty file
+        # must abort rather than silently fall back to a fresh {"epochs":
+        # []} — that would truncate every epoch accumulated so far the
+        # moment this write below lands.
+        raw = rolling_summary_path.read_text(encoding="utf-8").strip()
+        if raw:
+            summary = json.loads(raw)
 
     summary["epochs"].append(epoch)
     summary["last_compaction"] = epoch["timestamp"]
-    ROLLING_SUMMARY.write_text(json.dumps(summary, indent=2))
+    rolling_summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     # Signal that next UserPromptSubmit should reinject this context
-    REINJECT_FLAG.write_text(epoch["timestamp"])
+    reinject_flag_path.write_text(epoch["timestamp"], encoding="utf-8")
 
     # Allow compaction to proceed
     sys.exit(0)
