@@ -34,7 +34,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
+DATA_DIR = Path(__file__).parent.parent / "data"
 SESSIONS_FILE = DATA_DIR / "sessions.json"
 TAXONOMY_FILE = DATA_DIR / "keywords-taxonomy.json"
 

@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
+DATA_DIR = Path(__file__).parent.parent / "data"
 SESSIONS_FILE = DATA_DIR / "sessions.json"
 PROFILE_FILE = DATA_DIR / "communication-profile.json"
 

@@ -25,7 +25,7 @@ from pathlib import Path
 
 import transcript_utils as tx
 
-DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
+DATA_DIR = Path(__file__).parent.parent / "data"
 
 # Focus narrowing: of the last N edits, how many must share a directory subtree.
 RECENT_EDITS_WINDOW = 4

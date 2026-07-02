@@ -25,7 +25,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
+DATA_DIR = Path(__file__).parent.parent / "data"
 SCRIPTS_DIR = Path(__file__).parent
 RANK_SCRIPT = SCRIPTS_DIR / "rank_sessions.py"
 

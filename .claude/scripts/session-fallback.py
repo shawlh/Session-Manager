@@ -33,10 +33,10 @@ from pathlib import Path
 
 import transcript_utils as tx
 
-DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
+DATA_DIR = Path(__file__).parent.parent / "data"
 SESSIONS_FILE = DATA_DIR / "sessions.json"
 KEYWORDS_FILE = DATA_DIR / "keywords-taxonomy.json"
-SCRIPTS_DIR = Path(r"C:\dev\Session-Manager\.claude\scripts")
+SCRIPTS_DIR = Path(__file__).parent
 
 MIN_TURNS_FOR_CAPTURE = 3
 CLAUDE_CALL_TIMEOUT_SECONDS = 60

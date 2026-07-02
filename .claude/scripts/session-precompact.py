@@ -19,7 +19,7 @@ from pathlib import Path
 
 import transcript_utils as tx
 
-DATA_DIR = Path(r"C:\Users\LynnShaw\Desktop\Claude\data\session-manager")
+DATA_DIR = Path(__file__).parent.parent / "data"
 
 
 def extract_epoch(transcript_path: str) -> dict:
