@@ -2,12 +2,17 @@
 .claude/data/sessions.json
 .claude/data/feedback-log.json
 .claude/data/communication-profile.json
-.claude/data/rolling-summary.json
-.claude/data/turn-counter.json
-.claude/data/.session-stored
-.claude/data/pending-reinject.flag
-.claude/data/focus-suggestion.json
-.claude/data/injected-sessions.json
+
+# Per-session ephemeral state — filenames carry a session_id suffix so
+# concurrent sessions don't collide (see session-*.py), hence the globs
+# rather than exact names.
+.claude/data/rolling-summary*.json
+.claude/data/turn-counter*.json
+.claude/data/.session-stored*
+.claude/data/pending-reinject*.flag
+.claude/data/focus-suggestion*.json
+.claude/data/injected-sessions*.json
+.claude/data/current-initiative*.json
 
 # Python bytecode cache
 __pycache__/
